@@ -1,0 +1,41 @@
+# Servidor del Frontend (web1 / web2).
+# - Sirve la interfaz (HTML/JS/CSS).
+# - Reenvía /api/ al Backend, siguiendo el flujo del Avance 1 (Frontend -> Backend).
+# Las variables ${...} se reemplazan al arrancar el contenedor (envsubst de la imagen nginx).
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    # DNS que resuelve el nombre del Backend. 127.0.0.11 es el DNS interno de Docker;
+    # con dnsmasq se cambia a su IP (p. ej. DNS_RESOLVER=10.8.0.52).
+    resolver ${DNS_RESOLVER} valid=10s ipv6=off;
+
+    add_header X-Servido-Por-Web $hostname always;
+
+    # Devuelve qué réplica del frontend respondió (para demostrar el balanceo).
+    location = /servidor {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header X-Servido-Por-Web $hostname always;
+        return 200 '{"web":"$hostname"}';
+    }
+
+    location /api/ {
+        # Usar una variable obliga a nginx a resolver el nombre en cada consulta,
+        # así reparte entre todas las réplicas de la API.
+        set $api_backend http://${API_HOST}:${API_PORT};
+        proxy_pass $api_backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 15s;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

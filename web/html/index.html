@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seguimiento de Transporte · Grupo F</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <span class="logo" aria-hidden="true">◎</span>
+      <div>
+        <h1>Seguimiento de Transporte</h1>
+        <p>Posición simulada en tiempo real · Grupo F</p>
+      </div>
+    </div>
+    <div class="servidores" title="Réplicas que atendieron la última petición (balanceo)">
+      <span>Web <b id="srv-web">—</b></span>
+      <span>API <b id="srv-api">—</b></span>
+      <span id="conexion" class="estado-conexion">Conectando…</span>
+    </div>
+  </header>
+
+  <main class="contenido">
+    <aside class="panel">
+      <section class="resumen" aria-label="Resumen">
+        <div class="tarjeta"><span id="r-unidades">–</span><small>Unidades activas</small></div>
+        <div class="tarjeta pendiente"><span id="r-pendiente">–</span><small>Pendientes</small></div>
+        <div class="tarjeta en_transito"><span id="r-en_transito">–</span><small>En tránsito</small></div>
+        <div class="tarjeta entregado"><span id="r-entregado">–</span><small>Entregados</small></div>
+      </section>
+
+      <section>
+        <h2>Rastrear envío</h2>
+        <form id="form-buscar" class="buscar" autocomplete="off">
+          <input id="codigo" name="codigo" placeholder="Ej. ENV-00001" aria-label="Código de envío" required>
+          <button type="submit">Buscar</button>
+        </form>
+        <div id="detalle" class="detalle" hidden></div>
+      </section>
+
+      <section>
+        <h2>Unidades</h2>
+        <ul id="lista-unidades" class="lista"></ul>
+      </section>
+
+      <section>
+        <div class="titulo-envios">
+          <h2>Envíos</h2>
+          <div class="filtros" role="tablist">
+            <button data-estado="" class="activo">Todos</button>
+            <button data-estado="pendiente">Pendientes</button>
+            <button data-estado="en_transito">En tránsito</button>
+            <button data-estado="entregado">Entregados</button>
+          </div>
+        </div>
+        <ul id="lista-envios" class="lista"></ul>
+      </section>
+    </aside>
+
+    <div id="mapa" aria-label="Mapa de unidades"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

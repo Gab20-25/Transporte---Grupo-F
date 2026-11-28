@@ -1,0 +1,24 @@
+# Nombres del proyecto (zona transporte.lan), según el direccionamiento del Avance 1.
+# Un nombre repetido en varias líneas devuelve todas sus IP (balanceo por DNS).
+
+# ---- Zona pública (DMZ) 10.8.0.64/29
+10.8.0.66   balanceador.transporte.lan
+10.8.0.67   bastion.transporte.lan
+
+# ---- Frontend 10.8.0.32/28
+10.8.0.34   web1.transporte.lan   web.transporte.lan
+10.8.0.35   web2.transporte.lan   web.transporte.lan
+
+# ---- Backend 10.8.0.0/27
+10.8.0.2    api1.transporte.lan   api.transporte.lan
+10.8.0.3    api2.transporte.lan   api.transporte.lan
+10.8.0.4    simulador.transporte.lan
+10.8.0.5    redis.transporte.lan
+
+# ---- Base de datos 10.8.0.72/29
+10.8.0.74   db.transporte.lan
+
+# ---- Gestión 10.8.0.48/28
+10.8.0.50   bastion-int.transporte.lan
+10.8.0.51   netdata.transporte.lan
+10.8.0.52   dns.transporte.lan

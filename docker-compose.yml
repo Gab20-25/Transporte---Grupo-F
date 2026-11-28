@@ -1,0 +1,184 @@
+# =============================================================
+#  Proyecto Semestral · Grupo F · Seguimiento de Transporte
+#  Red del Avance 1 implementada en Docker (punto 2):
+#  5 subredes con VLSM + DNS interno (dnsmasq, zona transporte.lan).
+#
+#  Pendiente de agregar sobre este archivo:
+#    - balanceador nginx en la DMZ (10.8.0.66) ........ punto 5
+#    - bastión DMZ + Gestión (10.8.0.67 / 10.8.0.50) .. punto 3
+#    - Netdata en Gestión (10.8.0.51) ................. punto 4
+#
+#  Uso:  docker compose up -d --build      ->  http://localhost:8080
+# =============================================================
+
+name: transporte
+
+# ------------------------------------------------ bloques reutilizables
+x-app-env: &app-env
+  DB_HOST: db.transporte.lan          # nombres resueltos por nuestro DNS
+  DB_NAME: transporte
+  DB_USER: transporte
+  DB_PASSWORD_FILE: /run/secrets/db_password
+  REDIS_HOST: redis.transporte.lan
+
+x-api: &api
+  build: ./api
+  environment: *app-env
+  secrets: [db_password]
+  dns: [10.8.0.30]                    # dnsmasq en la subred Backend
+  depends_on:
+    dns: { condition: service_healthy }
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+  restart: unless-stopped
+
+x-web: &web
+  build: ./web
+  environment:
+    API_HOST: api.transporte.lan      # devuelve api1 y api2: nginx reparte entre las dos
+    API_PORT: "5000"
+    DNS_RESOLVER: 10.8.0.46           # dnsmasq en la subred Frontend
+  dns: [10.8.0.46]
+  depends_on:
+    dns: { condition: service_healthy }
+    api1: { condition: service_started }
+    api2: { condition: service_started }
+  restart: unless-stopped
+
+# ------------------------------------------------ servicios
+services:
+
+  # DNS interno. En Docker no hay router entre subredes, así que el DNS
+  # tiene una pata en cada zona que lo consulta (.52 es su IP principal).
+  dns:
+    build: ./dns
+    hostname: dns
+    networks:
+      mgmt:     { ipv4_address: 10.8.0.52 }
+      dmz:      { ipv4_address: 10.8.0.70 }
+      frontend: { ipv4_address: 10.8.0.46 }
+      backend:  { ipv4_address: 10.8.0.30 }
+    restart: unless-stopped
+
+  # ---------------- Base de datos 10.8.0.72/29 (red interna, sin puertos publicados)
+  db:
+    image: postgres:16-alpine
+    hostname: db
+    environment:
+      POSTGRES_DB: transporte
+      POSTGRES_USER: transporte
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - datos_db:/var/lib/postgresql/data
+    networks:
+      data: { ipv4_address: 10.8.0.74 }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transporte -d transporte"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------------- Backend 10.8.0.0/27
+  redis:
+    image: redis:7-alpine
+    hostname: redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      backend: { ipv4_address: 10.8.0.5 }
+    restart: unless-stopped
+
+  api1:
+    <<: *api
+    hostname: api1
+    networks:
+      backend: { ipv4_address: 10.8.0.2 }
+      data:    { ipv4_address: 10.8.0.75 }   # solo el Backend llega a la BD
+
+  api2:
+    <<: *api
+    hostname: api2
+    networks:
+      backend: { ipv4_address: 10.8.0.3 }
+      data:    { ipv4_address: 10.8.0.76 }
+
+  simulador:
+    build: ./simulador
+    hostname: simulador
+    environment:
+      <<: *app-env
+      SIM_FACTOR: "1"
+    secrets: [db_password]
+    dns: [10.8.0.30]
+    networks:
+      backend: { ipv4_address: 10.8.0.4 }
+      data:    { ipv4_address: 10.8.0.77 }
+    depends_on:
+      dns: { condition: service_healthy }
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    restart: unless-stopped
+
+  # ---------------- Frontend 10.8.0.32/28
+  # La pata en Backend equivale a la ruta Frontend -> Backend del Avance 1.
+  # El Frontend NO está en la red de datos: no puede llegar a PostgreSQL.
+  web1:
+    <<: *web
+    hostname: web1
+    networks:
+      frontend: { ipv4_address: 10.8.0.34 }
+      backend:  { ipv4_address: 10.8.0.10 }
+    ports:
+      - "8080:80"     # TEMPORAL: cuando exista el balanceador (punto 5), se quita y se publica el 443 del balanceador
+
+  web2:
+    <<: *web
+    hostname: web2
+    networks:
+      frontend: { ipv4_address: 10.8.0.35 }
+      backend:  { ipv4_address: 10.8.0.11 }
+
+# ------------------------------------------------ redes (VLSM del Avance 1)
+networks:
+  dmz:                                   # Zona pública · VLAN 10
+    name: tr-dmz
+    driver_opts: { com.docker.network.bridge.name: br-dmz }
+    ipam:
+      config: [{ subnet: 10.8.0.64/29, gateway: 10.8.0.65 }]
+
+  frontend:                              # Frontend · VLAN 20
+    name: tr-frontend
+    driver_opts: { com.docker.network.bridge.name: br-front }
+    ipam:
+      config: [{ subnet: 10.8.0.32/28, gateway: 10.8.0.33 }]
+
+  backend:                               # Backend · VLAN 30
+    name: tr-backend
+    internal: true                       # sin salida a internet
+    driver_opts: { com.docker.network.bridge.name: br-back }
+    ipam:
+      config: [{ subnet: 10.8.0.0/27, gateway: 10.8.0.1 }]
+
+  data:                                  # Base de datos · VLAN 40
+    name: tr-data
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: br-data }
+    ipam:
+      config: [{ subnet: 10.8.0.72/29, gateway: 10.8.0.73 }]
+
+  mgmt:                                  # Gestión · VLAN 50
+    name: tr-mgmt
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: br-mgmt }
+    ipam:
+      config: [{ subnet: 10.8.0.48/28, gateway: 10.8.0.49 }]
+
+# ------------------------------------------------ secretos y volúmenes
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+
+volumes:
+  datos_db:

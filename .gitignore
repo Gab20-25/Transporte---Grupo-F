@@ -1,0 +1,13 @@
+# Secretos: NUNCA se suben al repositorio
+secrets/*.txt
+!secrets/*.example
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Sistema
+.DS_Store
+Thumbs.db
