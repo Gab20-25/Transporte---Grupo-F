@@ -130,8 +130,6 @@ services:
     networks:
       frontend: { ipv4_address: 10.8.0.34 }
       backend:  { ipv4_address: 10.8.0.10 }
-    ports:
-      - "8080:80"     # TEMPORAL: cuando exista el balanceador (punto 5), se quita y se publica el 443 del balanceador
 
   web2:
     <<: *web
@@ -139,6 +137,67 @@ services:
     networks:
       frontend: { ipv4_address: 10.8.0.35 }
       backend:  { ipv4_address: 10.8.0.11 }
+
+  # ---------------- DMZ 10.8.0.64/29 · único punto público (443)
+  balanceador:
+    build: ./balanceador
+    hostname: balanceador
+    ports:
+      - "443:443"
+    dns: [10.8.0.70]
+    depends_on:
+      dns: { condition: service_healthy }
+      web1: { condition: service_healthy }
+      web2: { condition: service_healthy }
+    networks:
+      dmz:      { ipv4_address: 10.8.0.66 }
+      frontend: { ipv4_address: 10.8.0.36 }
+    restart: unless-stopped
+
+  # ---------------- Gestión 10.8.0.48/28 · acceso administrativo
+  # Bastión dual-homed: patas en DMZ (pública) y Gestión (interna).
+  bastion:
+    build: ./bastion
+    hostname: bastion
+    ports:
+      - "2222:22"
+    dns: [10.8.0.52]
+    depends_on:
+      dns: { condition: service_healthy }
+    networks:
+      dmz:  { ipv4_address: 10.8.0.67 }
+      mgmt: { ipv4_address: 10.8.0.50 }
+    restart: unless-stopped
+
+  # Equipo interno de administración: solo existe en Gestión, sin puertos publicados.
+  interno:
+    build: ./bastion
+    hostname: interno
+    dns: [10.8.0.52]
+    depends_on:
+      dns: { condition: service_healthy }
+    networks:
+      mgmt: { ipv4_address: 10.8.0.53 }
+    restart: unless-stopped
+
+  # Monitoreo (punto 4). Sin puertos publicados: se consulta por túnel SSH vía bastión.
+  netdata:
+    image: netdata/netdata:stable
+    hostname: netdata
+    pid: host
+    cap_add: [SYS_PTRACE, SYS_ADMIN]
+    security_opt: [apparmor:unconfined]
+    environment:
+      DO_NOT_TRACK: "1"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    dns: [10.8.0.52]
+    networks:
+      mgmt: { ipv4_address: 10.8.0.51 }
+    restart: unless-stopped
 
 # ------------------------------------------------ redes (VLSM del Avance 1)
 networks:
