@@ -10,6 +10,7 @@
 | Estibaliz Salazar | Bastión, SSH, balanceador, monitoreo y documentación |
 | Gabriel Ah Chu | Diseño de red, aplicación (web, API, simulador GPS y base de datos), red en Docker con las 5 subredes y DNS interno |
 | austinrbg | Presentación integral del proyecto |
+| Anthony Castillo | Despliegue y verificación del stack completo: balanceo, bastión SSH y monitoreo |
 | (completar) | (completar) |
 
 ## Qué es
