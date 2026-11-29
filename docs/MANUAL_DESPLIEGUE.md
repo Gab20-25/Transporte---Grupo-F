@@ -88,12 +88,12 @@ Con `web1` apagado todas las respuestas deben venir de `web2`.
 **DNS interno.**
 
 ```powershell
-docker compose exec dns dig @127.0.0.1 +short web.transporte.lan
+docker compose exec dns dig '@127.0.0.1' +short web.transporte.lan
 ```
 
 Debe devolver las IP de web1 y web2 (`10.8.0.34` y `10.8.0.35`).
 
-**La base de datos no está expuesta.** `docker compose ps` no debe mostrar ningún puerto publicado para `db`, y `docker compose port db 5432` no devuelve nada.
+**La base de datos no está expuesta.** `docker compose ps` no debe mostrar ningún puerto publicado para `db`, y `docker port transporte-db-1` no devuelve nada.
 
 ## 7. Acceso administrativo por el bastión
 
@@ -156,3 +156,4 @@ docker compose down -v     # apaga y BORRA la base de datos (empieza de cero)
 | `api1` o `api2` reinician en bucle | La contraseña de `secrets\db_password.txt` no coincide con la de la base ya creada. Ejecute `docker compose down -v` y levante de nuevo. |
 | El mapa carga pero sin unidades | El simulador aún arranca; espere unos segundos o revise `docker compose logs simulador`. |
 | La página no abre en `https://localhost` | Verifique con `docker compose ps` que `balanceador` esté `Up` y que el puerto 443 esté publicado. |
+
