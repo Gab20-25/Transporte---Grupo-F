@@ -1,4 +1,4 @@
-# Punto 2 · Red en Docker y DNS interno (Grupo F)
+﻿# Punto 2 · Red en Docker y DNS interno (Grupo F)
 
 `docker-compose.yml` implementa en Docker la red diseñada en el Avance 1: las mismas 5 subredes VLSM, los mismos gateways y las IP de la tabla, más un DNS interno con **dnsmasq** (zona `transporte.lan`).
 
@@ -10,7 +10,7 @@ docker compose -f docker-compose.dev.yml down -v                # apaga la versi
 docker compose up -d --build
 ```
 
-La app queda en http://localhost:8080 (temporal, hasta que esté el balanceador del punto 5).
+La app queda en https://localhost (balanceador del punto 5, puerto 443; el certificado es autofirmado).
 
 ## Redes
 
@@ -36,11 +36,12 @@ La app queda en http://localhost:8080 (temporal, hasta que esté el balanceador 
 | redis | redis.transporte.lan | — | **10.8.0.5** | — | — | — |
 | db | db.transporte.lan | — | — | **10.8.0.74** | — | — |
 | dns | dns.transporte.lan | 10.8.0.46 | 10.8.0.30 | — | 10.8.0.70 | **10.8.0.52** |
-| *balanceador (punto 5)* | balanceador.transporte.lan | — | — | — | *10.8.0.66* | — |
-| *bastión (punto 3)* | bastion / bastion-int | — | — | — | *10.8.0.67* | *10.8.0.50* |
-| *netdata (punto 4)* | netdata.transporte.lan | — | — | — | — | *10.8.0.51* |
+| balanceador | balanceador.transporte.lan | 10.8.0.36 | — | — | **10.8.0.66** | — |
+| bastion | bastion / bastion-int | — | — | — | **10.8.0.67** | **10.8.0.50** |
+| netdata | netdata.transporte.lan | — | — | — | — | **10.8.0.51** |
+| interno | interno.transporte.lan | — | — | — | — | **10.8.0.53** |
 
-En **negrita**, la IP del Avance 1. Las demás son las patas extra que reemplazan al router (ver decisiones). Las filas en cursiva ya tienen su IP reservada y su nombre en el DNS.
+En **negrita**, la IP del Avance 1. Las demás son las patas extra que reemplazan al router (ver decisiones). Las filas del balanceador, el bastión, Netdata e interno corresponden a los puntos 3, 4 y 5 (ver docs/ARQUITECTURA.md).
 
 ## Decisiones (para la documentación técnica)
 
@@ -53,7 +54,7 @@ En **negrita**, la IP del Avance 1. Las demás son las patas extra que reemplaza
 4. **Balanceo por DNS.** `api.transporte.lan` devuelve 10.8.0.2 y 10.8.0.3, y el nginx de la web reparte entre los dos. Lo mismo pasa con `web.transporte.lan` para el balanceador del punto 5.
 5. **Réplicas como servicios separados** (`api1`/`api2`, `web1`/`web2`). Así cada una conserva la IP fija del Avance 1, cosa que `deploy.replicas` no permite.
 6. **Gateway definido en cada red.** Docker usaría por defecto la primera IP; se fija el gateway de la tabla (por ejemplo, .33 en Frontend).
-7. **Puentes con nombre** (`br-back`, `br-data`…). Facilitan capturar tráfico con `tcpdump -i br-data` en el punto 4.
+7. **Puentes con nombre** (`br-back`, `br-data`…). Identifican cada red en el host. En Docker Desktop los puentes viven dentro de la máquina virtual, por eso en el punto 4 se captura con un contenedor que comparte la red del servicio (ver docs/MANUAL_DESPLIEGUE.md).
 
 ## Evidencia para el Avance 2 (capturas)
 
@@ -98,7 +99,7 @@ El campo `servidor` alterna entre `api1` y `api2`. En la web también se ve arri
 
 ## Probado
 
-Esto se probó levantando la red real en Docker, con imágenes mínimas de prueba en lugar de las de la app.
+Estas comprobaciones se hicieron primero con imágenes mínimas de prueba. Después se levantó el stack completo con las imágenes reales en Docker Desktop (Windows) y se verificaron el DNS, el balanceo, el bastión y el monitoreo (ver Anexos A11 a A20).
 
 - Se crean las 5 redes con su subred, su gateway y su modo interno correctos.
 - dnsmasq responde por la vía real: el contenedor consulta al DNS de Docker y este reenvía a dnsmasq.
@@ -107,6 +108,7 @@ Esto se probó levantando la red real en Docker, con imágenes mínimas de prueb
 - web1/web2/redis → db queda bloqueado.
 - web → Gestión queda bloqueado.
 - El Backend no sale a internet.
-- El puerto 8080 del host llega a web1.
+- El puerto 443 del host llega al balanceador, que reparte entre web1 y web2.
 
-Falta levantar la versión completa con las imágenes reales (Postgres, Redis, nginx, Python) en una computadora con acceso a Docker Hub.
+El stack completo con las imágenes reales (Postgres, Redis, nginx, Python) se levantó y probó en Docker Desktop.
+
