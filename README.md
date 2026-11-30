@@ -1,6 +1,6 @@
 ﻿# Seguimiento de Transporte · Proyecto Semestral · Grupo F
 
-**Curso:** Redes de Computadoras (8410) · Universidad Tecnológica de Panamá · Grupo 1GS1
+**Curso:** Redes de Computadoras (8410) · Universidad Tecnológica de Panamá · Grupo 1GS131
 **Facilitador:** Isacio Tamayo · **Tema 8:** Seguimiento de transporte
 
 ## Integrantes
