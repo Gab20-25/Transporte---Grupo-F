@@ -8,7 +8,7 @@
 | Integrante | Aporte principal |
 |------------|------------------|
 | Estibaliz Salazar | Bastión, SSH, balanceador, monitoreo y documentación |
-| (completar) | (completar) |
+| Gabriel Ah Chu | Diseño de red, aplicación (web, API, simulador GPS y base de datos), red en Docker con las 5 subredes y DNS interno |
 | (completar) | (completar) |
 | (completar) | (completar) |
 
