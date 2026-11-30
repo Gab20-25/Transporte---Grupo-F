@@ -9,7 +9,7 @@
 |------------|------------------|
 | Estibaliz Salazar | Bastión, SSH, balanceador, monitoreo y documentación |
 | Gabriel Ah Chu | Diseño de red, aplicación (web, API, simulador GPS y base de datos), red en Docker con las 5 subredes y DNS interno |
-| (completar) | (completar) |
+| austinrbg | Presentación integral del proyecto |
 | (completar) | (completar) |
 
 ## Qué es
@@ -75,6 +75,7 @@ Paso a paso completo, acceso por el bastión y pruebas: **[docs/MANUAL_DESPLIEGU
 | `docker-compose.yml` | Stack completo con las 5 redes (Punto 2 al 5) |
 | `docker-compose.dev.yml` | Solo la aplicación, para probarla sin las redes |
 | `web/`, `api/`, `simulador/`, `db/` | Aplicación (Punto 1) |
+| `entrega/` | Presentación integral del proyecto |
 | `dns/` | dnsmasq y la zona `transporte.lan` |
 | `balanceador/` | nginx con TLS en la DMZ (Punto 5) |
 | `bastion/` | Bastión y equipo interno con SSH por llave (Punto 3) |
