@@ -1,6 +1,6 @@
-﻿# Seguimiento de Transporte · Proyecto Semestral · Grupo F
+# Seguimiento de Transporte · Proyecto Semestral · Grupo F
 
-**Curso:** Redes de Computadoras (8410) · Universidad Tecnológica de Panamá · Grupo 1GS131
+**Curso:** Redes de Computadoras (8410) · Universidad Tecnológica de Panamá · Grupo 1GS131  
 **Facilitador:** Isacio Tamayo · **Tema 8:** Seguimiento de transporte
 
 ## Integrantes
@@ -14,10 +14,9 @@
 
 ## Qué es
 
-Una aplicación que muestra en un mapa dónde están las unidades de transporte y en qué estado va cada envío (la posición se simula en tiempo real). Lo importante del proyecto es la **infraestructura de red** sobre la que corre: subredes con VLSM, DNS interno, balanceo de carga, bastión con SSH por llave, secretos y monitoreo, todo orquestado con Docker Compose.
+Una aplicación que muestra en un mapa dónde están las unidades de transporte y en qué estado va cada envío (la posición se simula en tiempo real). Lo importante del proyecto es la **infraestructura de red**: segmentación en cinco subredes, DNS interno, acceso administrativo por bastión, balanceo y monitoreo.
 
 ## Arquitectura en una mirada
-
 
 Red base privada **10.8.0.0/24**, dividida con VLSM en 5 subredes:
 
@@ -46,16 +45,21 @@ Diagrama completo, flujos, tabla de IP y justificación de decisiones: **[docs/A
 
 ## Despliegue rápido
 
+Requiere Docker con Compose v2. Los pasos completos, las instrucciones para PowerShell/macOS/Linux, las verificaciones y la solución de problemas están en el **[Manual de despliegue](docs/MANUAL_DESPLIEGUE.md)**.
+
+En PowerShell:
+
 ```powershell
 git clone https://github.com/Gab20-25/Transporte---Grupo-F.git
 cd Transporte---Grupo-F
-copy secrets\db_password.txt.example secrets\db_password.txt
+Copy-Item secrets\db_password.txt.example secrets\db_password.txt
+# Edita secrets\db_password.txt y reemplaza la contraseña de ejemplo.
 docker compose up -d --build
 ```
 
-Luego abrir **https://localhost** (el navegador avisa del certificado autofirmado: *Avanzadas → Continuar*).
+En macOS/Linux, sustituye el comando de copia por `cp secrets/db_password.txt.example secrets/db_password.txt`. Después abre **https://localhost**. El certificado autofirmado genera una advertencia esperada en este entorno de demostración.
 
-Paso a paso completo, acceso por el bastión y pruebas: **[docs/MANUAL_DESPLIEGUE.md](docs/MANUAL_DESPLIEGUE.md)**.
+Para ejecutar solo la aplicación local, sin la topología completa de redes, consulta [README_APP.md](README_APP.md).
 
 ## Qué cumple el proyecto
 
