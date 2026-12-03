@@ -12,7 +12,7 @@
 | Austin Bernal | Presentación del proyecto y evidencia de acceso SSH al bastión |
 | Samuel El Zaghir | Pruebas de conectividad, balanceo de carga, DNS, monitoreo y captura de tráfico |
 | Anthony Castillo | Despliegue y verificación del stack y documentación del informe final |
-| Benjamin Irvin | (completar) |
+| Benjamin Irvin | Mejora de la documentación de instalación y despliegue: requisitos, configuración, verificación y solución de problemas |
 
 ## Qué es
 
